@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agenthelm.dev/schema/commands.json",
+  "title": "AgentHelm iOS -> Bridge Control Commands",
+  "description": "JSON-RPC 2.0 request schemas sent by iOS/watchOS clients to the desktop Bridge.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/pairClaim" },
+    { "$ref": "#/$defs/sessionList" },
+    { "$ref": "#/$defs/sessionSubscribe" },
+    { "$ref": "#/$defs/promptSend" },
+    { "$ref": "#/$defs/approvalResolve" },
+    { "$ref": "#/$defs/pushRegisterTokens" },
+    { "$ref": "#/$defs/ping" }
+  ],
+  "$defs": {
+    "pairClaim": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "pair.claim" },
+        "params": {
+          "type": "object",
+          "required": ["pairing_token", "device_name", "platform"],
+          "properties": {
+            "pairing_token": { "type": "string", "minLength": 1 },
+            "device_name": { "type": "string", "minLength": 1 },
+            "platform": { "type": "string", "enum": ["ios", "ipados", "watchos", "macos", "cli"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "sessionList": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "session.list" },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "sessionSubscribe": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "session.subscribe" },
+        "params": {
+          "type": "object",
+          "required": ["session_id", "last_seen_seq"],
+          "properties": {
+            "session_id": { "type": "string", "format": "uuid" },
+            "last_seen_seq": { "type": "integer", "minimum": 0 },
+            "include_raw_pty": { "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "promptSend": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "prompt.send" },
+        "params": {
+          "type": "object",
+          "required": ["session_id", "text", "source"],
+          "properties": {
+            "session_id": { "type": "string", "format": "uuid" },
+            "text": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "enum": ["text_input", "voice_dispatch", "quick_reply"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "approvalResolve": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "approval.resolve" },
+        "params": {
+          "type": "object",
+          "required": ["approval_id", "decision", "biometric_verified", "resolved_at_ms"],
+          "properties": {
+            "approval_id": { "type": "string", "minLength": 1 },
+            "decision": { "type": "string", "enum": ["allow", "deny", "allow_session"] },
+            "feedback_message": { "type": ["string", "null"] },
+            "biometric_verified": { "type": "boolean" },
+            "resolved_at_ms": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "pushRegisterTokens": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "push.register_tokens" },
+        "params": {
+          "type": "object",
+          "required": ["apns_env", "enabled"],
+          "properties": {
+            "apns_device_token": { "type": ["string", "null"] },
+            "live_activity_push_to_start_token": { "type": ["string", "null"] },
+            "apns_env": { "type": "string", "enum": ["sandbox", "production"] },
+            "enabled": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ping": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string" },
+        "method": { "const": "system.ping" },
+        "params": {
+          "type": "object",
+          "properties": {
+            "client_ts_ms": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

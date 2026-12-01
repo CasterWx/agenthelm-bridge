@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agenthelm.dev/schema/envelope.json",
+  "title": "AgentHelm Noise Transport Frame & JSON-RPC 2.0 Envelope",
+  "description": "Wire protocol specification for multiplexed Noise_XX_25519_ChaChaPoly_SHA256 WebSocket binary frames.",
+  "type": "object",
+  "x-noise-protocol": {
+    "pattern": "Noise_XX_25519_ChaChaPoly_SHA256",
+    "prologue": "",
+    "handshake_messages": [
+      { "index": 1, "direction": "initiator_to_responder", "tokens": ["e"] },
+      { "index": 2, "direction": "responder_to_initiator", "tokens": ["e", "ee", "s", "es"] },
+      { "index": 3, "direction": "initiator_to_responder", "tokens": ["s", "se"] }
+    ],
+    "transport_frame_types": {
+      "0x01": {
+        "name": "CONTROL_JSON_RPC",
+        "layout": "[1B type=0x01][UTF-8 JSON-RPC 2.0 payload]"
+      },
+      "0x02": {
+        "name": "PTY_OUTPUT_RAW",
+        "layout": "[1B type=0x02][16B session_uuid][8B uint64_be seq][raw_ansi_bytes...]"
+      },
+      "0x03": {
+        "name": "PTY_INPUT_RAW",
+        "layout": "[1B type=0x03][16B session_uuid][raw_utf8_keystrokes...]"
+      },
+      "0x04": {
+        "name": "PTY_RESIZE",
+        "layout": "[1B type=0x04][16B session_uuid][2B uint16_be cols][2B uint16_be rows]"
+      }
+    },
+    "push_key_derivation": {
+      "algorithm": "HKDF-SHA256",
+      "ikm": "handshake_hash_32B",
+      "salt": "agenthelm-push-v1",
+      "info": "push_enc_key",
+      "output_bytes": 32
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/jsonRpcRequest" },
+    { "$ref": "#/$defs/jsonRpcNotification" },
+    { "$ref": "#/$defs/jsonRpcResponse" }
+  ],
+  "$defs": {
+    "jsonRpcRequest": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string", "minLength": 1 },
+        "method": { "type": "string", "minLength": 1 },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "jsonRpcNotification": {
+      "type": "object",
+      "required": ["jsonrpc", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "method": { "type": "string", "minLength": 1 },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "jsonRpcResponse": {
+      "type": "object",
+      "required": ["jsonrpc", "id"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string", "minLength": 1 },
+        "result": {},
+        "error": { "$ref": "#/$defs/jsonRpcError" }
+      },
+      "additionalProperties": false
+    },
+    "jsonRpcError": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "integer" },
+        "message": { "type": "string" },
+        "data": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}
